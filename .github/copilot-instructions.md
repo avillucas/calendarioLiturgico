@@ -1,0 +1,3 @@
+- [x] Proyecto "Calendario Litúrgico" creado como librería Python.
+- [ ] Personalizar y ampliar funciones según requerimientos.
+- [ ] Documentar y preparar para publicación en PyPI.
