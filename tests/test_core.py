@@ -27,7 +27,8 @@ def test_evangelio_ciclo():
     assert evangelio_ciclo('A') == 'San Mateo'
     assert evangelio_ciclo('B') == 'San Marcos'
     assert evangelio_ciclo('C') == 'San Lucas'
-    assert evangelio_ciclo('X') == 'Desconocido'
+    with pytest.raises(ValueError):
+        evangelio_ciclo('X')
 
 def test_info_liturgica_por_fecha():
     fecha = datetime.date(2024, 3, 31)  # Pascua

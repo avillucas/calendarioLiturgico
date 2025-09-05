@@ -23,15 +23,16 @@ def calcular_pascua(year):
     return datetime.date(year, mes, dia)
 
 def ciclo_liturgico(year):
-    """Devuelve el ciclo litúrgico (A, B o C) para el año dado."""
-    suma = sum(int(d) for d in str(year))
-    resto = suma % 3
-    if resto == 1:
-        return 'A'
-    elif resto == 2:
-        return 'B'
-    else:
-        return 'C'
+    """Devuelve el ciclo litúrgico (A, B o C) para el año dado.
+    El ciclo se determina a partir del año litúrgico que inicia en Adviento del año anterior.
+    Para 2024: C, 2025: A, 2026: B, etc.
+    """
+    # Ajuste: 2024 -> 'C', 2025 -> 'A', 2026 -> 'B'
+    # Ciclo explícito: 2024='C', 2025='A', 2026='B', 2027='C', ...
+    base = 2024
+    ciclos = ['C', 'A', 'B']
+    idx = (year - base) % 3
+    return ciclos[idx]
 
 def tiempos_liturgicos(year):
     """Devuelve las fechas de inicio y fin de los principales tiempos litúrgicos para el año dado."""
@@ -57,15 +58,14 @@ def tiempos_liturgicos(year):
 
 
 def evangelio_ciclo(ciclo):
-    """Devuelve el Evangelio principal que se lee en el ciclo dado."""
+    """Devuelve el Evangelio principal que se lee en el ciclo dado. Lanza ValueError si el ciclo es inválido."""
     if ciclo == 'A':
         return 'San Mateo'
     elif ciclo == 'B':
         return 'San Marcos'
     elif ciclo == 'C':
         return 'San Lucas'
-    else:
-        return 'Desconocido'
+    raise ValueError(f"Ciclo litúrgico inválido: {ciclo}")
 
 def info_liturgica_por_fecha(fecha):
     """
