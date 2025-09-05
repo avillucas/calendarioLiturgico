@@ -1,0 +1,12 @@
+---
+title: kalendář královéhradecké diecéze
+description: Calendar for diocese of Hradec Králové, Czech Republic
+locale: cs
+country: cz
+diocese: Hradec Králové
+extends: czech-cechy-cs.txt
+---
+
+10/30 f2.8 hradec_kralove_cathedral : Výročí posvěcení katedrály Sv. Ducha
+
+11/23 s1.4 R clement_i : Sv. Klementa I., papeže a mučedníka, hlavního patrona diecéze
