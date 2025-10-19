@@ -17,6 +17,38 @@ print(info_hoy)
 #   ]
 # }
 ```
+
+# Ejemplo: obtener contemplaciones de esta semana
+
+```python
+from calendario_liturgico.core import ContemplacionesSemana
+
+# Obtener contemplaciones de la semana actual en formato simplificado
+contemplaciones_semana = ContemplacionesSemana.obtener_contemplaciones_semana_formato_simple()
+
+print(f"Contemplaciones de esta semana: {len(contemplaciones_semana)}")
+
+for cont in contemplaciones_semana:
+    print(f"- {cont['fecha']}: {cont['contemplacionTitulo']}")
+    print(f"  Ciclo: {cont['ciclo']}, Tiempo: {cont['tiempoLiturgico']}")
+    print(f"  Lecturas: {cont['lectura']}")
+    print(f"  Resumen: {cont['contemplacionResumen'][:100]}...")
+
+# También disponible el formato completo original
+contemplaciones_completas = ContemplacionesSemana.obtener_contemplaciones_semana()
+print(f"Semana del {contemplaciones_completas['semana']['inicio']} al {contemplaciones_completas['semana']['fin']}")
+print(f"Ciclo litúrgico: {contemplaciones_completas['ciclo_actual']}")
+
+# Obtener solo la contemplación de hoy
+contemplacion_hoy = ContemplacionesSemana.obtener_contemplacion_hoy()
+if contemplacion_hoy:
+    print(f"Contemplación de hoy: {contemplacion_hoy['titulo']}")
+    print(f"Lecturas: {contemplacion_hoy['lecturas']}")
+    print(f"Link: {contemplacion_hoy['link']}")
+```
+
+# Ejemplo: obtener los datos del día de hoy
+
 ## Métodos principales de la librería
 
 - `calcular_pascua(year)`: Devuelve la fecha de Pascua para el año dado.
@@ -25,6 +57,9 @@ print(info_hoy)
 - `evangelio_ciclo(ciclo)`: Devuelve el Evangelio principal que se lee en el ciclo dado.
 - `info_liturgica_por_fecha(fecha)`: Devuelve el ciclo, tiempo litúrgico y evangelio para una fecha dada.
 - `DataCalendarioCatolico.obtener_por_fecha(fecha, locale='es')`: Devuelve la fecha, día, mes, ciclo y una lista de celebraciones (cada una con color, identificador y título) para la fecha y locale dados, leyendo los datos desde los archivos en el directorio `data`.
+- `ContemplacionesSemana.obtener_contemplaciones_semana(fecha_referencia=None)`: Devuelve las contemplaciones para la semana que contiene la fecha de referencia (o la semana actual si no se especifica).
+- `ContemplacionesSemana.obtener_contemplaciones_semana_formato_simple(fecha_referencia=None)`: Devuelve las contemplaciones de la semana en formato simplificado con las claves: fecha, lectura, ciclo, tiempoLiturgico, contemplacionTitulo, contemplacionResumen.
+- `ContemplacionesSemana.obtener_contemplacion_hoy(fecha_referencia=None)`: Devuelve la contemplación del día específico.
 # Ejemplo de uso con datos del calendario católico
 
 ```python
@@ -91,16 +126,54 @@ print(TiempoLiturgico.obtener(2024))
 print(CalendarioLiturgico.info_por_fecha(datetime.date(2024, 3, 31)))
 ```
 
-## Ejecutar pruebas unitarias
+## Desarrollo y Testing
 
-Puedes correr los tests con pytest:
+### Usando Docker Compose (Recomendado)
+
+Este proyecto incluye configuración de Docker Compose para facilitar el desarrollo y testing:
+
+```bash
+# Construir las imágenes
+make build
+# o
+docker-compose build
+
+# Ejecutar tests
+make test
+# o
+docker-compose run --rm tests
+
+# Ejecutar tests con cobertura
+make coverage
+# o
+docker-compose run --rm coverage
+
+# Verificar formato del código
+make lint
+# o
+docker-compose run --rm lint
+
+# Desarrollar interactivamente
+make dev
+# o
+docker-compose run --rm dev
+
+# Ver todos los comandos disponibles
+make help
+```
+
+### Usando pip tradicional
+
+También puedes instalar las dependencias directamente:
 
 ```bash
 pip install -r requirements-dev.txt
 pytest tests/
 ```
 
-O usando Docker (no requiere instalar dependencias en tu sistema):
+### Usando Docker simple
+
+O usando Docker sin compose:
 
 ```bash
 docker build -t calendario-liturgico-test .

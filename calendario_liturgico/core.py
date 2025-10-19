@@ -1,5 +1,7 @@
 # Nueva clase para acceso a datos del calendario católico
 import os
+import json
+from datetime import datetime, timedelta
 class DataCalendarioCatolico:
     @staticmethod
     def obtener_hoy(locale='es'):
@@ -167,6 +169,194 @@ class CalendarioLiturgico:
             'tiempo_liturgico': tiempo_actual,
             'evangelio': evangelio
         }
+
+
+class ContemplacionesSemana:
+    """Permite obtener contemplaciones para la semana actual desde contemplaciones.json."""
+    CONTEMPLACIONES_FILE = os.path.join(os.path.dirname(__file__), '..', 'contemplaciones.json')
+    
+    @staticmethod
+    def obtener_contemplaciones_semana(fecha_referencia=None):
+        """
+        Retorna las contemplaciones de la semana que contiene la fecha de referencia.
+        Si no se proporciona fecha_referencia, usa la fecha actual.
+        
+        Args:
+            fecha_referencia (datetime.date, optional): Fecha de referencia para calcular la semana
+            
+        Returns:
+            dict: Diccionario con contemplaciones de la semana:
+                {
+                    'contemplaciones': [
+                        {
+                            'id': int,
+                            'ciclo': str,
+                            'tiempo_liturgico': str,
+                            'titulo': str,
+                            'lecturas': str,
+                            'resumen': str,
+                            'link': str,
+                            'fecha_estimada': str (YYYY-MM-DD)
+                        }
+                    ],
+                    'semana': {
+                        'inicio': str (YYYY-MM-DD),
+                        'fin': str (YYYY-MM-DD)
+                    }
+                }
+        """
+        if fecha_referencia is None:
+            from datetime import datetime as dt
+            fecha_referencia = dt.now().date()
+        
+        # Calcular inicio y fin de la semana (lunes a domingo)
+        dias_desde_lunes = fecha_referencia.weekday()
+        inicio_semana = fecha_referencia - timedelta(days=dias_desde_lunes)
+        fin_semana = inicio_semana + timedelta(days=6)
+        
+        # Cargar contemplaciones desde JSON
+        try:
+            with open(ContemplacionesSemana.CONTEMPLACIONES_FILE, 'r', encoding='utf-8') as f:
+                contemplaciones = json.load(f)
+        except FileNotFoundError:
+            return {
+                'contemplaciones': [],
+                'semana': {
+                    'inicio': inicio_semana.isoformat(),
+                    'fin': fin_semana.isoformat()
+                },
+                'error': 'Archivo contemplaciones.json no encontrado'
+            }
+        except json.JSONDecodeError:
+            return {
+                'contemplaciones': [],
+                'semana': {
+                    'inicio': inicio_semana.isoformat(),
+                    'fin': fin_semana.isoformat()
+                },
+                'error': 'Error al leer archivo contemplaciones.json'
+            }
+        
+        # Filtrar contemplaciones para esta semana
+        contemplaciones_semana = []
+        
+        # Obtener el ciclo actual para filtrar mejor
+        ciclo_actual = CicloLiturgico.obtener(fecha_referencia.year)
+        
+        # Como las contemplaciones no tienen fecha exacta, usamos heurísticas:
+        # 1. Priorizar contemplaciones del ciclo actual
+        # 2. Buscar por tiempo litúrgico
+        # 3. Tomar las más recientes si no hay coincidencias exactas
+        
+        tiempos_liturgicos = TiempoLiturgico.obtener(fecha_referencia.year)
+        tiempo_actual = TiempoLiturgico.determinar_tiempo(fecha_referencia, tiempos_liturgicos)
+        
+        # Filtrar por ciclo y tiempo litúrgico
+        contemplaciones_filtradas = []
+        for cont in contemplaciones:
+            if cont.get('ciclo') == ciclo_actual:
+                if tiempo_actual != 'desconocido' and tiempo_actual.lower().replace('_', ' ') in cont.get('tiempo_liturgico', '').lower():
+                    contemplaciones_filtradas.append(cont)
+        
+        # Si no hay suficientes, agregar del ciclo actual sin filtro de tiempo
+        if len(contemplaciones_filtradas) < 7:
+            for cont in contemplaciones:
+                if cont.get('ciclo') == ciclo_actual and cont not in contemplaciones_filtradas:
+                    contemplaciones_filtradas.append(cont)
+                    if len(contemplaciones_filtradas) >= 7:
+                        break
+        
+        # Si aún no hay suficientes, tomar las primeras 7
+        if len(contemplaciones_filtradas) < 7:
+            contemplaciones_filtradas = contemplaciones[:7]
+        
+        # Tomar máximo 7 contemplaciones para la semana
+        contemplaciones_semana = contemplaciones_filtradas[:7]
+        
+        # Agregar fecha estimada para cada contemplación (distribuir en la semana)
+        for i, cont in enumerate(contemplaciones_semana):
+            fecha_estimada = inicio_semana + timedelta(days=i)
+            cont['fecha_estimada'] = fecha_estimada.isoformat()
+        
+        return {
+            'contemplaciones': contemplaciones_semana,
+            'semana': {
+                'inicio': inicio_semana.isoformat(),
+                'fin': fin_semana.isoformat()
+            },
+            'ciclo_actual': ciclo_actual,
+            'tiempo_liturgico_actual': tiempo_actual
+        }
+    
+    @staticmethod
+    def obtener_contemplacion_hoy(fecha_referencia=None):
+        """
+        Retorna la contemplación para el día de hoy.
+        
+        Args:
+            fecha_referencia (datetime.date, optional): Fecha de referencia, si no se proporciona usa hoy
+            
+        Returns:
+            dict: Contemplación del día o None si no hay
+        """
+        if fecha_referencia is None:
+            from datetime import datetime as dt
+            fecha_referencia = dt.now().date()
+            
+        semana_contemplaciones = ContemplacionesSemana.obtener_contemplaciones_semana(fecha_referencia)
+        
+        # Buscar la contemplación del día específico
+        dia_semana = fecha_referencia.weekday()  # 0=lunes, 6=domingo
+        
+        if 'contemplaciones' in semana_contemplaciones and len(semana_contemplaciones['contemplaciones']) > dia_semana:
+            return semana_contemplaciones['contemplaciones'][dia_semana]
+        
+        return None
+    
+    @staticmethod
+    def obtener_contemplaciones_semana_formato_simple(fecha_referencia=None):
+        """
+        Retorna las contemplaciones de esta semana en formato simplificado.
+        
+        Args:
+            fecha_referencia (datetime.date, optional): Fecha de referencia para calcular la semana
+            
+        Returns:
+            list: Lista de objetos con las claves:
+                {
+                    'fecha': str (YYYY-MM-DD),
+                    'lectura': str,
+                    'ciclo': str,
+                    'tiempoLiturgico': str,
+                    'contemplacionTitulo': str,
+                    'contemplacionResumen': str
+                }
+        """
+        if fecha_referencia is None:
+            from datetime import datetime as dt
+            fecha_referencia = dt.now().date()
+        
+        # Obtener contemplaciones completas
+        semana_datos = ContemplacionesSemana.obtener_contemplaciones_semana(fecha_referencia)
+        
+        if 'error' in semana_datos:
+            return []
+        
+        # Transformar al formato solicitado
+        contemplaciones_formato_simple = []
+        
+        for cont in semana_datos.get('contemplaciones', []):
+            contemplacion_simple = {
+                'fecha': cont.get('fecha_estimada', ''),
+                'lectura': cont.get('lecturas', ''),
+                'ciclo': cont.get('ciclo', ''),
+                'tiempoLiturgico': cont.get('tiempo_liturgico', ''),
+                'contemplacionTitulo': cont.get('titulo', ''),
+                'contemplacionResumen': cont.get('resumen', '')
+            }
+            contemplaciones_formato_simple.append(contemplacion_simple)
+        
+        return contemplaciones_formato_simple
 
 
 # Asegura que datetime esté disponible en el ámbito global para todas las clases

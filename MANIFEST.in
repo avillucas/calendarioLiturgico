@@ -1,0 +1,10 @@
+include README.md
+include LICENSE
+include contemplaciones.json
+recursive-include data *.txt
+recursive-include calendario_liturgico *.py
+exclude test_*.py
+exclude ejemplo_*.py
+exclude tests/*
+global-exclude __pycache__
+global-exclude *.py[co]

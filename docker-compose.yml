@@ -1,0 +1,79 @@
+services:
+  # Servicio principal para la librería y tests
+  calendario-liturgico:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/app
+      - /app/.git
+    working_dir: /app
+    command: coverage run -m pytest && coverage report -m
+    environment:
+      - PYTHONPATH=/app
+
+  # Servicio para ejecutar tests únicamente
+  tests:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/app
+      - /app/.git
+    working_dir: /app
+    command: python -m pytest -v
+    environment:
+      - PYTHONPATH=/app
+
+  # Servicio para ejecutar coverage
+  coverage:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/app
+      - /app/.git
+    working_dir: /app
+    command: sh -c "coverage run -m pytest && coverage report -m && coverage html"
+    environment:
+      - PYTHONPATH=/app
+
+  # Servicio para formateo con flake8
+  lint:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/app
+      - /app/.git
+    working_dir: /app
+    command: flake8 calendario_liturgico/ tests/
+    environment:
+      - PYTHONPATH=/app
+
+  # Servicio para crear el scraper (si existe el directorio contemplaciones)
+  scraper:
+    build:
+      context: .
+      dockerfile: Dockerfile.scraper
+    volumes:
+      - ./contemplaciones:/app/output
+    working_dir: /app
+    command: python scrape_diegojavier.py
+    profiles:
+      - scraper
+
+  # Servicio de desarrollo interactivo
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    volumes:
+      - .:/app
+      - /app/.git
+    working_dir: /app
+    command: /bin/bash
+    stdin_open: true
+    tty: true
+    environment:
+      - PYTHONPATH=/app

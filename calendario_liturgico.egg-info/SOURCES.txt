@@ -1,0 +1,13 @@
+LICENSE
+MANIFEST.in
+README.md
+contemplaciones.json
+pyproject.toml
+setup.py
+calendario_liturgico/__init__.py
+calendario_liturgico/core.py
+calendario_liturgico.egg-info/PKG-INFO
+calendario_liturgico.egg-info/SOURCES.txt
+calendario_liturgico.egg-info/dependency_links.txt
+calendario_liturgico.egg-info/top_level.txt
+calendario_liturgico/../contemplaciones.json

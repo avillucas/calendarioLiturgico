@@ -1,0 +1,24 @@
+# Dockerfile para el scraper de contemplaciones
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# Instalar dependencias del sistema para web scraping
+RUN apt-get update && apt-get install -y \
+    wget \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copiar archivos de requirements
+COPY requirements-dev.txt ./
+
+# Instalar dependencias de Python
+RUN pip install --no-cache-dir -r requirements-dev.txt
+
+# Copiar script del scraper (cuando exista)
+COPY contemplaciones/scrape_diegojavier.py ./scrape_diegojavier.py
+
+# Crear directorio de salida
+RUN mkdir -p /app/output
+
+CMD ["python", "scrape_diegojavier.py"]
